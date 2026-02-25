@@ -1,4 +1,5 @@
 import React, { Component, useEffect, useState } from "react";
+import "./App.css"; // << added
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home.js";
 import Login from "./pages/Login.js";
@@ -40,13 +41,24 @@ function App() {
   const [user, setUser] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
-  // Load user from localStorage on mount
+  // new state: array of lesson objects
+  const [lessons, setLessons] = useState([]);
+
+  // Load user + lessons from localStorage on mount
   useEffect(() => {
     const savedUser = localStorage.getItem("ecolearn_user");
     const savedIsAdmin = localStorage.getItem("ecolearn_isAdmin");
+    const savedLessons = localStorage.getItem("ecolearn_lessons");
     if (savedUser) {
       setUser(JSON.parse(savedUser));
       setIsAdmin(savedIsAdmin === "true");
+    }
+    if (savedLessons) {
+      try {
+        setLessons(JSON.parse(savedLessons));
+      } catch (e) {
+        console.error("couldn't parse saved lessons", e);
+      }
     }
     console.log("App mounted");
   }, []);
@@ -69,21 +81,75 @@ function App() {
     localStorage.removeItem("ecolearn_isAdmin");
   };
 
+  // handler for admin panel to add a lesson
+  const handleAddLesson = (lesson) => {
+    setLessons((prev) => {
+      const updated = [...prev, lesson];
+      localStorage.setItem("ecolearn_lessons", JSON.stringify(updated));
+      return updated;
+    });
+  };
+
   // Wrap entire app with Router to allow useNavigate() everywhere
   return (
     <ErrorBoundary>
       <Router>
         {user && <Navbar user={user} isAdmin={isAdmin} onLogout={handleLogout} />}
         <Routes>
-          <Route path="/" element={!user ? <Login onLogin={handleLogin} user={null} onLogout={handleLogout} /> : <Home />} />
-          <Route path="/login" element={<Login onLogin={handleLogin} user={user} onLogout={handleLogout} isAdmin={isAdmin} />} />
-          <Route path="/lessons" element={user ? <Lessons /> : <Login onLogin={handleLogin} user={null} onLogout={handleLogout} />} />
+          <Route
+            path="/"
+            element={
+              !user ? (
+                <Login onLogin={handleLogin} user={null} onLogout={handleLogout} />
+              ) : (
+                <Home />
+              )
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              <Login
+                onLogin={handleLogin}
+                user={user}
+                onLogout={handleLogout}
+                isAdmin={isAdmin}
+              />
+            }
+          />
+          <Route
+            path="/lessons"
+            element={
+              user ? (
+                <Lessons
+                  lessons={lessons}
+                  isAdmin={isAdmin}
+                  onAddLesson={handleAddLesson}
+                />
+              ) : (
+                <Login onLogin={handleLogin} user={null} onLogout={handleLogout} />
+              )
+            }
+          />
           <Route path="/projects" element={user ? <Projects /> : <Login onLogin={handleLogin} user={null} onLogout={handleLogout} />} />
           <Route path="/quiz" element={user ? <Quiz /> : <Login onLogin={handleLogin} user={null} onLogout={handleLogout} />} />
           <Route path="/leaderboard" element={user ? <Leaderboard /> : <Login onLogin={handleLogin} user={null} onLogout={handleLogout} />} />
           <Route path="/certifications" element={user ? <Certifications /> : <Login onLogin={handleLogin} user={null} onLogout={handleLogout} />} />
-          <Route path="/dashboard" element={user ? <Dashboard user={user} /> : <Login onLogin={handleLogin} user={null} onLogout={handleLogout} />} />
-          {isAdmin && <Route path="/admin" element={<AdminPanel />} />}
+          <Route
+            path="/dashboard"
+            element={user ? <Dashboard user={user} /> : <Login onLogin={handleLogin} user={null} onLogout={handleLogout} />}
+          />
+          {isAdmin && (
+            <Route
+              path="/admin"
+              element={
+                <AdminPanel
+                  lessons={lessons}
+                  onAddLesson={handleAddLesson}
+                />
+              }
+            />
+          )}
         </Routes>
       </Router>
     </ErrorBoundary>

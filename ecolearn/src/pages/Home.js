@@ -1,7 +1,10 @@
 import React, { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 function Home() {
+  const navigate = useNavigate();
+  const start = () => navigate("/lessons");
+
   useEffect(() => {
     console.log("Home component mounted");
   }, []);
@@ -14,9 +17,9 @@ function Home() {
           Discover the power of sustainable living. Learn renewable energy, waste reduction,
           and eco-friendly lifestyle choices to build a more sustainable future.
         </p>
-        <Link to="/lessons">
-          <button className="btn-primary">Start Learning</button>
-        </Link>
+        <button className="start-button" onClick={start}>
+          Start Learning
+        </button>
       </div>
 
       <div className="container">
