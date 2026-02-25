@@ -1,5 +1,8 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+
+// fixed word list for CAPTCHA (moved outside to keep hooks stable)
+const wordList = ["SUNNY", "GREEN", "EARTH", "CLEAN", "OCEAN", "FOREST", "SOLAR", "PLANT"];
 
 function Login({ onLogin, user, onLogout, isAdmin }) {
   const navigate = useNavigate();
@@ -18,22 +21,8 @@ function Login({ onLogin, user, onLogout, isAdmin }) {
     admin: { username: "admin", password: "admin123", role: "admin" },
   };
 
-  // Word-based CAPTCHA with canvas drawing
-  const wordList = ["SUNNY", "GREEN", "EARTH", "CLEAN", "OCEAN", "FOREST", "SOLAR", "PLANT"];
 
-  const generateCaptcha = () => {
-    const randomWord = wordList[Math.floor(Math.random() * wordList.length)];
-    setCaptchaQuestion({ question: randomWord, answer: randomWord });
-    setCaptchaAnswer("");
-    setCaptchaVerified(false);
-    
-    // Draw on canvas after a small delay to ensure canvas is rendered
-    setTimeout(() => {
-      drawCaptcha(randomWord);
-    }, 100);
-  };
-
-  const drawCaptcha = (text) => {
+  const drawCaptcha = useCallback((text) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     
@@ -77,7 +66,20 @@ function Login({ onLogin, user, onLogout, isAdmin }) {
       ctx.fillText(text[i], 0, 0);
       ctx.restore();
     }
-  };
+  }, []);
+
+  const generateCaptcha = useCallback(() => {
+    const randomWord = wordList[Math.floor(Math.random() * wordList.length)];
+    setCaptchaQuestion({ question: randomWord, answer: randomWord });
+    setCaptchaAnswer("");
+    setCaptchaVerified(false);
+    
+    // Draw on canvas after a small delay to ensure canvas is rendered
+    setTimeout(() => {
+      drawCaptcha(randomWord);
+    }, 100);
+  }, [drawCaptcha]);
+
 
   // on component mount generate initial captcha
   useEffect(() => {
