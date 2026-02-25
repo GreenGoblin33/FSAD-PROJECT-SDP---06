@@ -89,7 +89,7 @@ function Login({ onLogin, user, onLogout, isAdmin }) {
     }, 60000); // 1 minute
 
     return () => clearInterval(timer);
-  }, []);
+  }, [generateCaptcha]);
 
   const verifyCaptcha = () => {
     if (captchaAnswer.toUpperCase() === captchaQuestion.answer) {
